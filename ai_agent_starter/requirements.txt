@@ -5,6 +5,6 @@ pyyaml>=6.0
 pandas>=2.0.0
 python-dotenv>=1.0.0
 rich>=13.0.0  # console output
-google-genai>=0.2.0  # optional, for Gemini provider (new API, preferred)
+google-genai==1.66.0  # evaluated pin (Gemini identifier selection + summary)
 pyfiglet>=0.8.post1  # ASCII banner
 

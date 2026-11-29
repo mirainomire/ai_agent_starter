@@ -90,11 +90,35 @@ pip install -r requirements.txt
 
 ## Configuration
 
-Create a local `.env` file and provide only the variables required by your account configuration. Typical variables include:
+### 1. Create a Gemini API key (Google AI Studio)
+
+BYEBAC’s evaluated path needs a Google Gemini API key for identifier selection and report summary only. Create your own key; do not reuse anyone else’s key and never commit a populated `.env`.
+
+1. Open [Google AI Studio](https://aistudio.google.com/apikey) (sign in with a Google account).
+2. Click **Create API key** (or **Get API key**), choose or create a Google Cloud project if prompted, and copy the key.
+3. Keep the key private. If it leaks, revoke it in AI Studio and create a new one.
+
+Older “MakerSuite” URLs redirect to the same AI Studio key page.
+
+### 2. Create `.env` and set `GEMINI_API_KEY`
+
+From the package root that contains `byebac.py` (usually `ai_agent_starter/`):
+
+```bash
+# Linux / macOS
+cp .env.example .env
+
+# Windows PowerShell
+Copy-Item .env.example .env
+```
+
+Edit `.env` and set at least:
 
 ```dotenv
 API_BASE_URL=http://127.0.0.1:8000/api
-GEMINI_API_KEY=replace-me
+LLM_PROVIDER=gemini
+GEMINI_API_KEY=paste-your-key-here
+GEMINI_MODEL=models/gemini-3-flash-preview
 
 ADMIN_USERNAME=replace-me
 ADMIN_PASSWORD=replace-me
@@ -104,7 +128,29 @@ EMPLOYEE_2_USERNAME=replace-me
 EMPLOYEE_2_PASSWORD=replace-me
 ```
 
-Variable names must match the placeholders referenced by `auth.yaml`. Use an isolated test environment. Do not run authorization mutations against production data.
+Notes:
+
+- `GEMINI_API_KEY` is required when `LLM_PROVIDER=gemini`. Without a valid key, identifier selection and LLM summary fail.
+- `GEMINI_MODEL` should match the evaluated model. Bare names such as `gemini-3-flash-preview` are accepted; the runtime normalizes them to `models/gemini-3-flash-preview`.
+- Account variable names must match the placeholders in `auth.yaml`.
+- Use an isolated test target and synthetic accounts. Do not run authorization mutations against production data.
+- For a local target without Docker, point `API_BASE_URL` at that server. For the published Docker targets, use `http://127.0.0.1:8001/api` (secure) or `http://127.0.0.1:8002/api` (seeded); see the target Docker README if you received those images.
+
+### 3. Evaluated LLM pin (reproduce the paper configuration)
+
+Install the evaluated SDK pin and keep the model and sampling settings aligned with the manuscript:
+
+| Setting | Evaluated value |
+|---------|-----------------|
+| Model identifier | `models/gemini-3-flash-preview` |
+| Python SDK | `google-genai==1.66.0` |
+| Temperature | `0.0` |
+| Top-p | `1.0` |
+| Thinking level (structured selection) | `MINIMAL` |
+
+`requirements.txt` pins `google-genai==1.66.0`. Temperature `0.0` is set in code for the evaluated selection and summary calls; you do not set temperature in `.env`.
+
+**Preview-model warning.** `gemini-3-flash-preview` is a commercial preview identifier. Google may change or withdraw it, so identifier choices (and therefore some inconclusive or selected-record outcomes) can differ from the published runs even with the same policy and temperature. That risk is discussed in the manuscript **Limitations** (Dependence on the LLM and external data processing) and under [Limitations](#limitations) below.
 
 ## Usage
 
@@ -203,16 +249,19 @@ ai_agent_starter/
 
 The evaluation dataset and run evidence are published separately from the source repository:
 
-- Evaluation dataset: <https://doi.org/10.6084/m9.figshare.31742872>
+- Evaluation dataset: <https://doi.org/10.6084/m9.figshare.31742872.v5>
 - Source archive: <https://doi.org/10.5281/zenodo.18524561>
 
 The ten evaluation reports reference source commit `4607a679`. Version 1.1.0 retains the evaluated behavior while removing unused legacy entry points and updating user-facing documentation. Published source and dataset archives must not contain populated environment files or runtime credentials.
+
+Reviewer-oriented Docker images for the **secure** and **seeded** HRIS targets (migrate + seed + `runserver`) are packaged with `REVIEWER_DOCKER.md`, `docker-compose.yml`, and optional `dist/*.tar` image tarballs so reviewers can start each variant without installing Python for the back end.
 
 ## Limitations
 
 - Policy quality determines the expected-access oracle.
 - Workflow-dependent authorization may require additional state modeling.
 - Some cases can remain inconclusive because of record state or unavailable identifiers.
+- Identifier selection uses a **preview** Gemini model (`models/gemini-3-flash-preview`). Preview models can change or be withdrawn; temperature `0.0` still does not guarantee identical model output across days or SDK revisions. See the manuscript subsection **Limitations → Dependence on the LLM and external data processing**.
 - Results from one target application do not establish broader reproducibility or production readiness.
 - CI/CD integration is a potential application and has not been evaluated as a production deployment.
 
